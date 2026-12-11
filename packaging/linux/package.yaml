@@ -1,0 +1,10 @@
+meta:
+  description: Gentoo GLSA to SCAP OVAL feed generator
+  vendor: Necrohol
+  maintainer: Necrohol GLSA-OVAL contributors
+  license: GPL-3.0-only
+files:
+  "/usr/bin/glsa-oval":
+    file: packaging/linux/glsa-oval
+    mode: "0755"
+    user: root

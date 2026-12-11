@@ -1,0 +1,41 @@
+Name:           glsa-oval
+Version:        2026.12.11
+Release:        1%{?dist}
+Summary:        Gentoo GLSA to SCAP OVAL feed generator
+
+License:        GPL-3.0-only
+URL:            https://github.com/Necrohol/GLSA-OVAL
+Source0:        https://github.com/Necrohol/GLSA-OVAL/archive/refs/tags/v%{version}.tar.gz
+BuildArch:      noarch
+
+BuildRequires:  python3-devel
+BuildRequires:  pyproject-rpm-macros
+BuildRequires:  python3dist(hatchling)
+Requires:       python3dist(fire)
+Requires:       python3dist(gitpython)
+Requires:       python3dist(lxml)
+Requires:       python3dist(nvdlib)
+Requires:       python3dist(pyforgejo)
+Requires:       python3dist(requests)
+Requires:       python3dist(rich)
+
+%description
+Generates SCAP OVAL vulnerability feeds from Gentoo Linux Security Advisories,
+with optional vulnerability intelligence enrichment.
+
+%prep
+%autosetup -n GLSA-OVAL-%{version}
+
+%generate_buildrequires
+%pyproject_buildrequires
+
+%build
+%pyproject_wheel
+
+%install
+%pyproject_install
+%pyproject_save_files glsa_parser
+
+%files -f %{pyproject_files}
+%license LICENSE
+%doc README.md

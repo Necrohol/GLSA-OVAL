@@ -1,0 +1,18 @@
+# pypi2deb metadata seed for GLSA-OVAL.
+# Replace the maintainer details before generating/uploading a Debian package.
+package: glsa-oval
+upstream-name: glsa-oval
+upstream-version: 2026.12.11
+homepage: https://github.com/Necrohol/GLSA-OVAL
+license: GPL-3.0-only
+section: python
+architecture: all
+python-requires: >=3.9
+python-dependencies:
+  - requests >=2.28.0
+  - lxml >=4.9.0
+  - GitPython >=3.1.0
+  - nvdlib >=0.7.0
+  - pyforgejo >=0.1.0
+  - fire >=0.5.0
+  - rich >=13.0.0

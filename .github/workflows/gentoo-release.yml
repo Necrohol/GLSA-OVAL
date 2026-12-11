@@ -1,0 +1,72 @@
+name: Gentoo overlay release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gentoo-overlay-release
+  cancel-in-progress: false
+
+jobs:
+  update-overlay:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out default branch
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Add release ebuild and update live symlink
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${RELEASE_TAG#v}"
+          declared_version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+(\.[0-9]+)*$ ]]; then
+            echo "Unexpected release tag: $RELEASE_TAG" >&2
+            exit 1
+          fi
+          if [[ "$version" != "$declared_version" ]]; then
+            echo "Release version $version does not match pyproject.toml version $declared_version" >&2
+            exit 1
+          fi
+
+          package_dir="glsa-oval-test/app-admin/glsa-oval"
+          install -m 0644 packaging/gentoo/glsa-oval.ebuild "$package_dir/glsa-oval-$version.ebuild"
+          rm -f "$package_dir/glsa-oval-9999.ebuild"
+          ln -s "glsa-oval-$version.ebuild" "$package_dir/glsa-oval-9999.ebuild"
+
+      - name: Generate Gentoo Manifest
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python packaging/gentoo/manifest.py \
+            glsa-oval-test/app-admin/glsa-oval \
+            "${RELEASE_TAG#v}"
+
+      - name: Commit overlay update
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add glsa-oval-test
+          if git diff --cached --quiet; then
+            echo "No Gentoo overlay changes to commit."
+            exit 0
+          fi
+          git commit -m "Add Gentoo ebuild for ${RELEASE_TAG}"
+          git push origin "HEAD:${{ github.event.repository.default_branch }}"
