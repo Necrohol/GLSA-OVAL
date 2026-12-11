@@ -1,6 +1,9 @@
+"""Threat intelligence enrichment helper (NVD CVSS, FIRST.org EPSS, CISA KEV)."""
+
 import json
 import os
 import time
+from typing import Dict, List, Optional, Set
 import requests
 import nvdlib
 
@@ -9,19 +12,29 @@ EPSS_API_URL = "https://first.org"
 
 
 class CVEEnricher:
-    def __init__(self, cache_path: str = "./cve_cache.json", nvd_api_key: str | None = None, enabled: bool = True):
+    """Enriches CVE IDs with NVD CVSS scores, FIRST.org EPSS probabilities, and CISA KEV status."""
+
+    def __init__(
+        self,
+        cache_path: str = "./cve_cache.json",
+        nvd_api_key: Optional[str] = None,
+        enabled: bool = True,
+    ) -> None:
         self.cache_path = cache_path
         self.nvd_api_key = nvd_api_key or os.getenv("NVD_API_KEY")
         self.sleep_time = 0.65 if self.nvd_api_key else 6.1
         self.enabled = enabled
-        self.cache = self._load_cache()
-        self.kev_set: set[str] = set()
-        self.epss_map: dict[str, dict[str, float]] = {}
+        self.cache: Dict[str, Dict[str, float]] = self._load_cache()
+        self.kev_set: Set[str] = set()
+        self.epss_map: Dict[str, Dict[str, float]] = {}
 
-    def _load_cache(self) -> dict:
+    def _load_cache(self) -> Dict[str, Dict[str, float]]:
         if os.path.exists(self.cache_path):
-            with open(self.cache_path, "r", encoding="utf-8") as f:
-                return json.load(f)
+            try:
+                with open(self.cache_path, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception as e:
+                print(f"[!] Could not read cache {self.cache_path}, starting fresh: {e}")
         return {}
 
     def save_cache(self) -> None:
@@ -30,12 +43,12 @@ class CVEEnricher:
         with open(self.cache_path, "w", encoding="utf-8") as f:
             json.dump(self.cache, f, indent=2)
 
-    def prefetch_feeds(self, all_cves: list[str]) -> None:
-        """Fetches CISA KEV catalog and batch-queries FIRST.org EPSS upfront."""
+    def prefetch_feeds(self, all_cves: List[str]) -> None:
+        """Downloads CISA KEV once and batch-queries FIRST.org EPSS upfront."""
         if not self.enabled or not all_cves:
             return
 
-        # 1. CISA KEV (single GET)
+        # 1. CISA KEV Catalog (single GET)
         try:
             resp = requests.get(KEV_FEED_URL, timeout=15)
             resp.raise_for_status()
@@ -57,21 +70,21 @@ class CVEEnricher:
                         "percentile": float(item["percentile"]),
                     }
             except Exception as e:
-                print(f"[!] EPSS batch fetch failed: {e}")
+                print(f"[!] EPSS batch fetch interrupted: {e}")
                 break
         print(f"[+] Loaded EPSS scores for {len(self.epss_map)} CVEs.")
 
-    def get_cve_intel(self, cve_id: str) -> dict:
-        """Returns combined NVD CVSS, EPSS, and CISA KEV intel for a single CVE."""
+    def get_cve_intel(self, cve_id: str) -> Dict[str, float | bool]:
+        """Returns combined NVD CVSS, EPSS, and CISA KEV intelligence for a single CVE."""
         if not self.enabled:
             return {"v3": 0.0, "v2": 0.0, "epss": 0.0, "percentile": 0.0, "kev": False}
 
         if cve_id not in self.cache:
             v3, v2 = 0.0, 0.0
             try:
-                r = nvdlib.searchCVE(cveId=cve_id, key=self.nvd_api_key)
-                if r:
-                    cve = r[0]
+                results = nvdlib.searchCVE(cveId=cve_id, key=self.nvd_api_key)
+                if results:
+                    cve = results[0]
                     v3 = float(getattr(cve, "v31score", getattr(cve, "v30score", 0.0)) or 0.0)
                     v2 = float(getattr(cve, "v2score", 0.0) or 0.0)
                 self.cache[cve_id] = {"v3": v3, "v2": v2}
