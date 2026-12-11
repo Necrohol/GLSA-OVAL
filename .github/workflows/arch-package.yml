@@ -1,0 +1,43 @@
+name: Arch package
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check package version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${RELEASE_TAG#v}"
+          project_version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          pkgbuild_version="$(sed -n 's/^pkgver=//p' packaging/arch/PKGBUILD)"
+          if [[ "$version" != "$project_version" || "$version" != "$pkgbuild_version" ]]; then
+            echo "Tag, pyproject.toml, and PKGBUILD versions must match." >&2
+            exit 1
+          fi
+
+      - name: Build Arch package
+        id: pkgbuild
+        uses: ouuan/pkgbuild-action@v1.2.0
+        with:
+          path: packaging/arch
+
+      - name: Upload package and SRCINFO
+        uses: actions/upload-artifact@v4
+        with:
+          name: glsa-oval-arch-${{ github.ref_name }}
+          path: |
+            ${{ steps.pkgbuild.outputs.pkgfile }}
+            packaging/arch/.SRCINFO
+          if-no-files-found: error

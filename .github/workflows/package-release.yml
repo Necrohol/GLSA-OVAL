@@ -1,0 +1,147 @@
+name: Package release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build-binary:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Check release version
+        id: release
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          version="${RELEASE_TAG#v}"
+          project_version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+(\.[0-9]+)*$ || "$version" != "$project_version" ]]; then
+            echo "Release tag must be v<version> and match pyproject.toml ($project_version)." >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install Hatch
+        run: python -m pip install --upgrade hatch
+
+      - name: Build standalone Linux binary
+        run: |
+          set -euo pipefail
+          hatch build -t binary
+          binaries=(dist/binary/*)
+          if [[ ${#binaries[@]} -ne 1 || ! -f "${binaries[0]}" ]]; then
+            echo "Expected exactly one standalone binary in dist/binary/." >&2
+            exit 1
+          fi
+          install -D -m 0755 "${binaries[0]}" packaging/linux/glsa-oval
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glsa-oval-linux-binary
+          path: packaging/linux/glsa-oval
+          if-no-files-found: error
+
+  build-linux-packages:
+    needs: build-binary
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [deb, rpm]
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: glsa-oval-linux-binary
+          path: packaging/linux
+
+      - name: Build Linux package
+        id: package
+        uses: kentik/pkg@v1.0.0-rc8
+        with:
+          name: glsa-oval
+          version: ${{ needs.build-binary.outputs.version }}
+          arch: x86_64
+          format: ${{ matrix.format }}
+          package: packaging/linux/package.yaml
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glsa-oval-${{ matrix.format }}-${{ github.event.release.tag_name }}
+          path: ${{ steps.package.outputs.package }}
+          if-no-files-found: error
+
+  build-python-converter-packages:
+    needs: build-binary
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install package converters
+        run: |
+          python -m pip install --upgrade hatch
+          python -m pip install pyp2rpm
+          python -m pip install pip2deb
+
+      - name: Generate RPM spec and Debian package
+        run: |
+          set -euo pipefail
+          hatch build -t sdist
+          sdist=(dist/*.tar.gz)
+          if [[ ${#sdist[@]} -ne 1 || ! -f "${sdist[0]}" ]]; then
+            echo "Expected exactly one source distribution in dist/." >&2
+            exit 1
+          fi
+
+          mkdir -p converter-output
+          pyp2rpm "${sdist[0]}" > converter-output/glsa-oval.spec
+          pip2deb .
+
+          mapfile -t debs < <(find . -path './.git' -prune -o -type f -name '*.deb' -print)
+          if [[ ${#debs[@]} -eq 0 ]]; then
+            echo "pip2deb did not produce a Debian package." >&2
+            exit 1
+          fi
+          for deb in "${debs[@]}"; do
+            cp "$deb" converter-output/
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glsa-oval-python-converter-packages-${{ github.event.release.tag_name }}
+          path: converter-output/*
+          if-no-files-found: error
+
+  publish-packages:
+    needs: [build-linux-packages, build-python-converter-packages]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: glsa-oval-*
+          path: dist
+          merge-multiple: true
+
+      - name: Upload packages to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE_TAG" dist/* --clobber

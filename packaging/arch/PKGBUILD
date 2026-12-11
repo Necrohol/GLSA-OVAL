@@ -1,0 +1,31 @@
+# Maintainer: GLSA-OVAL contributors
+pkgname=glsa-oval
+pkgver=2026.12.11
+pkgrel=1
+pkgdesc="Gentoo GLSA to SCAP OVAL feed generator"
+arch=('any')
+url="https://github.com/Necrohol/GLSA-OVAL"
+license=('GPL-3.0-only')
+depends=(
+  'python'
+  'python-fire'
+  'python-gitpython'
+  'python-lxml'
+  'python-nvdlib'
+  'python-pyforgejo'
+  'python-requests'
+  'python-rich'
+)
+makedepends=('python-build' 'python-hatchling' 'python-installer')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "$srcdir/GLSA-OVAL-$pkgver"
+  python -m build --wheel --no-isolation
+}
+
+package() {
+  cd "$srcdir/GLSA-OVAL-$pkgver"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+}
