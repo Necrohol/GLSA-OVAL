@@ -27,6 +27,11 @@ pip install .'
 # Syncs GLSA data, fetches NVD scores, and outputs timestamped OVAL
 glsa-oval
 
+# Fire-based commands through the Python wrapper
+python main.py sync
+python main.py generate --data_dir ./glsa-storage --offline --output_file gentoo-oval.xml
+python main.py run --offline
+
 SecOps Automation (Cron/Systemd):
 # Example cron job for daily 2 AM updates
 0 2 * * * export NVD_API_KEY="your_key" && /usr/local/bin/glsa-oval >> /var/log/glsa-oval.log 2>&1

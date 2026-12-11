@@ -27,6 +27,8 @@ dependencies = [
     "GitPython>=3.1.0",
     "nvdlib>=0.7.0",
     "pyforgejo>=0.1.0",
+    "fire>=0.5.0",
+    "rich>=13.0.0",
 ]
 
 [project.optional-dependencies]

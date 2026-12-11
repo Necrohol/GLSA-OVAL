@@ -266,34 +266,131 @@ def generate_oval(
         max_v3 = 0.0
         max_epss = 0.0
         in_kev = False
-"--no-sync",
-action="store_true",
-help="Skip git clone/pull (useful when pointing --glsa-dir at /var/db/repos/gentoo/metadata/glsa).",
-)
-parser.add_argument(
-"--offline",
-action="store_true",
-help="Disable external NVD, EPSS, and CISA KEV network enrichment.",
-)
-parser.add_argument(
-"-o",
-"--output",
-default=None,
-help="Output OVAL XML path (default: gentoo-YYYYMMDD-HHMM-oval.xml).",
-)
-parser.add_argument(
-"--cache",
-default="./cve_cache.json",
-help="Path to local NVD score JSON cache (default: ./cve_cache.json).",
-)
-args = parser.parse_args()
-if not args.no_sync and not args.offline:
-sync_glsa(args.glsa_dir)
-generate_oval(
-data_dir=args.glsa_dir,
-output_file=args.output,
-offline=args.offline,
-cache_path=args.cache,
-)
-if name == "main":
-main()
+        for cve in cves:
+            intel = enricher.get_cve_intel(cve)
+            max_v3 = max(max_v3, float(intel["v3"]))
+            max_epss = max(max_epss, float(intel["epss"]))
+            in_kev = in_kev or bool(intel["kev"])
+
+        enricher.save_cache()
+
+        title_el = glsa.find("./metadata/title")
+        title = title_el.text.strip() if title_el is not None and title_el.text else f"GLSA {glsa_id}"
+        if max_v3 > 0:
+            title = f"[CVSS {max_v3:.1f}] {title}"
+
+        def_key = glsa_id.replace("-", "")
+        def_id = f"oval:org.gentoo.glsa:def:{def_key}"
+
+        defn = ET.SubElement(
+            definitions,
+            "definition",
+            id=def_id,
+            version="1",
+            **{"class": "vulnerability"},
+        )
+        metadata = ET.SubElement(defn, "metadata")
+        ET.SubElement(metadata, "title").text = title
+        affected_el = ET.SubElement(metadata, "affected", family="unix")
+        ET.SubElement(affected_el, "platform").text = "Gentoo Linux"
+
+        description = glsa.find("./metadata/description")
+        description_text = (
+            description.text.strip()
+            if description is not None and description.text
+            else f"Gentoo Linux Security Advisory {glsa_id}"
+        )
+        ET.SubElement(metadata, "description").text = description_text
+
+        for cve in cves:
+            ET.SubElement(
+                metadata,
+                "reference",
+                source="CVE",
+                ref_id=cve,
+                ref_url=f"https://nvd.nist.gov/vuln/detail/{cve}",
+            )
+
+        if in_kev:
+            ET.SubElement(metadata, "tags").text = "CISA KEV"
+        if max_epss > 0:
+            ET.SubElement(metadata, "EPSS").text = f"{max_epss:.4f}"
+
+        criteria = ET.SubElement(defn, "criteria")
+        for package in affected_pkgs:
+            atom = package.get("name")
+            if not atom:
+                continue
+
+            vulnerable = [
+                (node.get("range", ""), (node.text or "").strip())
+                for node in package.findall("./vulnerable")
+                if (node.text or "").strip()
+            ]
+            unaffected = [
+                (node.get("range", ""), (node.text or "").strip())
+                for node in package.findall("./unaffected")
+                if (node.text or "").strip()
+            ]
+
+            test_id = build_pkg_check(atom, unaffected, vulnerable, tests, objects, states, registry)
+            ET.SubElement(
+                criteria,
+                "criterion",
+                comment=f"Check if {atom} is vulnerable",
+                test_ref=test_id,
+            )
+
+    enricher.save_cache()
+
+    tree = ET.ElementTree(root)
+    tree.write(output_file, encoding="UTF-8", xml_declaration=True, pretty_print=True)
+    print(f"[+] OVAL XML written to {output_file}")
+    return output_file
+
+
+def main() -> None:
+    """Command-line entry point for GLSA-OVAL."""
+    parser = argparse.ArgumentParser(
+        description="Convert Gentoo GLSA XML advisories into SCAP OVAL 5.11.1."
+    )
+    parser.add_argument(
+        "--glsa-dir",
+        default=DEFAULT_DATA_DIR,
+        help="Directory containing GLSA XML files.",
+    )
+    parser.add_argument(
+        "--no-sync",
+        action="store_true",
+        help="Skip git clone/pull.",
+    )
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="Disable external NVD, EPSS, and CISA KEV network enrichment.",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        default=None,
+        help="Output OVAL XML path.",
+    )
+    parser.add_argument(
+        "--cache",
+        default="./cve_cache.json",
+        help="Path to local NVD score JSON cache.",
+    )
+    args = parser.parse_args()
+
+    if not args.no_sync and not args.offline:
+        sync_glsa(args.glsa_dir)
+    generate_oval(
+        data_dir=args.glsa_dir,
+        output_file=args.output,
+        offline=args.offline,
+        cache_path=args.cache,
+    )
+
+
+if __name__ == "__main__":
+    main()
