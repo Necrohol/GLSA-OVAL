@@ -11,6 +11,7 @@ BuildArch:      noarch
 BuildRequires:  python3-devel
 BuildRequires:  pyproject-rpm-macros
 BuildRequires:  python3dist(hatchling)
+Requires:       python3dist(feedparser)
 Requires:       python3dist(fire)
 Requires:       python3dist(gitpython)
 Requires:       python3dist(lxml)

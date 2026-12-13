@@ -45,7 +45,12 @@ def test_empty_snapshot_keeps_existing_files(tmp_path, monkeypatch):
 
 
 class Feed:
-    text = "<link>https://security.gentoo.org/glsa/202611-9</link><link>https://security.gentoo.org/glsa/202611-17</link>"
+    content = (
+        b'<rss version="2.0"><channel>'
+        b"<item><link>https://security.gentoo.org/glsa/202611-9</link></item>"
+        b"<item><link>https://security.gentoo.org/glsa/202611-17</link></item>"
+        b"</channel></rss>"
+    )
 
     def raise_for_status(self):
         pass

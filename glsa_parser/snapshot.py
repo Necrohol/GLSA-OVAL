@@ -7,6 +7,7 @@ import tarfile
 import tempfile
 import time
 
+import feedparser
 import requests
 
 SNAPSHOT_URL = "https://distfiles.gentoo.org/snapshots/gentoo-latest.tar.xz"
@@ -14,6 +15,13 @@ FEED_URL = "https://security.gentoo.org/glsa/feed.rss"
 FULL_REFRESH_SECONDS = 7 * 24 * 3600  # picks up edits to old advisories
 STAMP = ".last-snapshot"
 MEMBER = re.compile(r"^[^/]+/metadata/glsa/(glsa-\d{6}-\d+\.xml)$")
+
+
+def feed_entries(feed_url: str = FEED_URL) -> list:
+    """Returns the entries of the GLSA RSS feed, newest first."""
+    resp = requests.get(feed_url, timeout=30)  # feedparser's own fetch has no timeout
+    resp.raise_for_status()
+    return feedparser.parse(resp.content).entries
 
 
 def is_current(data_dir: str, feed_url: str = FEED_URL) -> bool:
@@ -24,11 +32,14 @@ def is_current(data_dir: str, feed_url: str = FEED_URL) -> bool:
     try:
         if time.time() - os.path.getmtime(os.path.join(data_dir, STAMP)) > FULL_REFRESH_SECONDS:
             return False
-        resp = requests.get(feed_url, timeout=30)
-        resp.raise_for_status()
+        entries = feed_entries(feed_url)
     except (OSError, requests.RequestException):
         return False
-    ids = re.findall(r"glsa[-/ ](\d{6})-(\d+)", resp.text, re.IGNORECASE)
+    ids = [
+        match.groups()
+        for entry in entries
+        if (match := re.search(r"(\d{6})-(\d+)", entry.get("link", "")))
+    ]
     if not ids:
         return False
     month, number = max(ids, key=lambda i: (i[0], int(i[1])))

@@ -8,6 +8,7 @@ url="https://github.com/Necrohol/GLSA-OVAL"
 license=('MIT')
 depends=(
   'python'
+  'python-feedparser'
   'python-fire'
   'python-gitpython'
   'python-lxml'

@@ -9,6 +9,7 @@ from rich.table import Table
 
 from glsa_parser import glsa_to_oval
 from glsa_parser.glsa_to_oval import DEFAULT_DATA_DIR
+from glsa_parser.snapshot import feed_entries
 
 console = Console()
 
@@ -30,6 +31,15 @@ class ToolCLI:
         table.add_column("Directory", style="cyan")
         table.add_column("Status", style="magenta")
         table.add_row(data_dir, "Complete")
+        console.print(table)
+
+    def feed(self, limit: int = 5) -> None:
+        """List the newest advisories in the GLSA RSS feed."""
+        table = Table(title="Latest GLSAs")
+        for column in ("Title", "Link", "Published"):
+            table.add_column(column)
+        for entry in feed_entries()[:limit]:
+            table.add_row(entry.get("title", ""), entry.get("link", ""), entry.get("published", "N/A"))
         console.print(table)
 
     def generate(

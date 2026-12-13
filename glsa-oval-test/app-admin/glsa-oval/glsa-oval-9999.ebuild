@@ -24,6 +24,7 @@ LICENSE="MIT"
 SLOT="0"
 
 RDEPEND="
+	dev-python/feedparser[${PYTHON_USEDEP}]
 	dev-python/fire[${PYTHON_USEDEP}]
 	dev-python/gitpython[${PYTHON_USEDEP}]
 	dev-python/lxml[${PYTHON_USEDEP}]

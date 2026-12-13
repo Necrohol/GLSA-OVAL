@@ -42,7 +42,8 @@ glsa-oval --source snapshot
 Later runs check the [RSS feed](https://security.gentoo.org/glsa/feed.rss) first and download
 only if it lists a new advisory, or the last download is over 7 days old.
 
-From a source checkout, `python main.py sync|generate|run` offers the same steps.
+From a source checkout, `python main.py sync|generate|run` offers the same steps, and
+`python main.py feed` lists the newest advisories.
 
 ## Scan a host
 
