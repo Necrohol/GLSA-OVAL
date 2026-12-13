@@ -70,3 +70,8 @@ def sync_rss_fallback(
 
     print(f"[+] RSS fallback complete: wrote {written} advisories (last {max_age_days} days) to {data_dir}.")
     return written
+    
+cat_regex = "[^/]+" if category == "*" else re.escape(category)
+ET.SubElement(obj, f"{{{IND_NS}}}path", operation="pattern match").text = (
+    f"^/var/db/pkg/{cat_regex}/{re.escape(pkg_name)}-[0-9].*$"
+)
