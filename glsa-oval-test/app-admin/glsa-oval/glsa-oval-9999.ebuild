@@ -20,7 +20,7 @@ else
 	S="${WORKDIR}/GLSA-OVAL-${PV}"
 fi
 
-LICENSE="GPL-3"
+LICENSE="MIT"
 SLOT="0"
 
 RDEPEND="

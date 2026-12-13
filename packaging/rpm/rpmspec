@@ -3,7 +3,7 @@ Version:        2026.12.11
 Release:        1%{?dist}
 Summary:        Gentoo GLSA to SCAP OVAL feed generator
 
-License:        GPL-3.0-only
+License:        MIT
 URL:            https://github.com/Necrohol/GLSA-OVAL
 Source0:        https://github.com/Necrohol/GLSA-OVAL/archive/refs/tags/v%{version}.tar.gz
 BuildArch:      noarch

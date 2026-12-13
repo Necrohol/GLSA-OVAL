@@ -4,7 +4,7 @@ package: glsa-oval
 upstream-name: glsa-oval
 upstream-version: 2026.12.11
 homepage: https://github.com/Necrohol/GLSA-OVAL
-license: GPL-3.0-only
+license: MIT
 section: python
 architecture: all
 python-requires: >=3.9
