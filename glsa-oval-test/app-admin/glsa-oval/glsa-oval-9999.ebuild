@@ -28,7 +28,6 @@ RDEPEND="
 	dev-python/gitpython[${PYTHON_USEDEP}]
 	dev-python/lxml[${PYTHON_USEDEP}]
 	dev-python/nvdlib[${PYTHON_USEDEP}]
-	dev-python/pyforgejo[${PYTHON_USEDEP}]
 	dev-python/requests[${PYTHON_USEDEP}]
 	dev-python/rich[${PYTHON_USEDEP}]
 "

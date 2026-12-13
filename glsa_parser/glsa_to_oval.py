@@ -7,10 +7,10 @@ import re
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Set, Tuple
 import lxml.etree as ET
-from git import Repo
 
 from . import __version__
 from .enrichment import CVEEnricher
+from .snapshot import sync_snapshot
 
 GLSA_REPO_URL = "https://anongit.gentoo.org/git/data/glsa.git"
 DEFAULT_DATA_DIR = "./glsa-storage"
@@ -30,8 +30,16 @@ NSMAP = {
 }
 
 
-def sync_glsa(data_dir: str = DEFAULT_DATA_DIR) -> None:
-    """Syncs Gentoo GLSA XMLs from the official Gentoo repository."""
+def sync_glsa(data_dir: str = DEFAULT_DATA_DIR, source: str = "git") -> None:
+    """Syncs Gentoo GLSA XMLs from the official git repository or a snapshot tarball."""
+    if source == "snapshot":
+        print(f"[*] Downloading Gentoo snapshot into {data_dir}...")
+        print(f"[+] Sync complete: {sync_snapshot(data_dir)} advisories.")
+        return
+    if source != "git":
+        raise ValueError(f"unknown source: {source}")
+    from git import Repo  # needs a git binary, so only imported for this source
+
     if not os.path.exists(data_dir):
         print(f"[*] Cloning GLSA content from git.gentoo.org into {data_dir}...")
         Repo.clone_from(GLSA_REPO_URL, data_dir)
@@ -368,7 +376,13 @@ def main() -> None:
     parser.add_argument(
         "--no-sync",
         action="store_true",
-        help="Skip git clone/pull.",
+        help="Skip downloading advisories.",
+    )
+    parser.add_argument(
+        "--source",
+        choices=("git", "snapshot"),
+        default="git",
+        help="Where to sync from; 'snapshot' needs no git.",
     )
     parser.add_argument(
         "--offline",
@@ -389,7 +403,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if not args.no_sync and not args.offline:
-        sync_glsa(args.glsa_dir)
+        sync_glsa(args.glsa_dir, args.source)
     generate_oval(
         data_dir=args.glsa_dir,
         output_file=args.output,

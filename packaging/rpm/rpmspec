@@ -15,7 +15,6 @@ Requires:       python3dist(fire)
 Requires:       python3dist(gitpython)
 Requires:       python3dist(lxml)
 Requires:       python3dist(nvdlib)
-Requires:       python3dist(pyforgejo)
 Requires:       python3dist(requests)
 Requires:       python3dist(rich)
 

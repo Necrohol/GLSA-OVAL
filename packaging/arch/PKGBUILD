@@ -12,7 +12,6 @@ depends=(
   'python-gitpython'
   'python-lxml'
   'python-nvdlib'
-  'python-pyforgejo'
   'python-requests'
   'python-rich'
 )

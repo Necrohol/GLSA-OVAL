@@ -12,7 +12,6 @@ depends="
 	py3-gitpython
 	py3-lxml
 	py3-nvdlib
-	py3-pyforgejo
 	py3-requests
 	py3-rich
 "
