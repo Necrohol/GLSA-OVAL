@@ -16,7 +16,7 @@ console = Console()
 class ToolCLI:
     """CLI commands for syncing GLSAs and generating OVAL feeds."""
 
-    def sync(self, data_dir: str = DEFAULT_DATA_DIR) -> None:
+    def sync(self, data_dir: str = DEFAULT_DATA_DIR, source: str = "git") -> None:
         """Sync GLSA advisory data from the configured repository."""
         with Progress(
             SpinnerColumn(),
@@ -24,7 +24,7 @@ class ToolCLI:
             console=console,
         ) as progress:
             task = progress.add_task("Syncing GLSA advisories...", total=None)
-            glsa_to_oval.sync_glsa(data_dir)
+            glsa_to_oval.sync_glsa(data_dir, source)
             progress.remove_task(task)
         table = Table(title="GLSA Sync")
         table.add_column("Directory", style="cyan")
@@ -67,10 +67,11 @@ class ToolCLI:
         no_sync: bool = False,
         offline: bool = False,
         cache_path: str = "./cve_cache.json",
+        source: str = "git",
     ) -> str:
         """Sync GLSAs when requested, then generate an OVAL feed."""
         if not no_sync and not offline:
-            self.sync(data_dir)
+            self.sync(data_dir, source)
         return self.generate(
             data_dir=data_dir,
             output_file=output_file,

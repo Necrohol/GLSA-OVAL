@@ -23,6 +23,8 @@ Goal: a definition evaluates `true` exactly when `glsa-check` says the host is a
 | 6 | Enrichment | run on 5 GLSAs with and without `NVD_API_KEY`; repeat with network blocked | scores, KEV, EPSS present; failures do not abort |
 | 7 | Packaging | `pkgcheck scan`, `ebuild ... manifest`, `emerge -1 glsa-oval::glsa-oval-test` | clean install |
 
+Stage 3 takes about 7 minutes on the full feed (OpenSCAP 1.3.9).
+
 Stage 5 is the one that matters: `glsa-check` is the reference.
 
 ## Open defects, by impact
@@ -41,6 +43,6 @@ Stage 5 is the one that matters: `glsa-check` is the reference.
 
 - NVD lookups: 19,424 unique CVEs in the text of the advisory files. At the code's own delays that
   is at least 3.5 hours with a key and 33 hours without, on a cold cache.
-- `nvdlib`, `pyforgejo` and `fire` had no ebuild in the `gentoo-mirror/gentoo` snapshot used,
-  so stage 7 will likely fail. `pyforgejo` is not imported by the code and can be dropped.
+- `nvdlib` and `fire` had no ebuild in the `gentoo-mirror/gentoo` snapshot used,
+  so stage 7 will likely fail.
 - `__version__` is 0.2.0; `pyproject.toml` says 2026.12.11.

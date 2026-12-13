@@ -20,7 +20,7 @@ else
 	S="${WORKDIR}/GLSA-OVAL-${PV}"
 fi
 
-LICENSE="GPL-3"
+LICENSE="MIT"
 SLOT="0"
 
 RDEPEND="
@@ -28,7 +28,6 @@ RDEPEND="
 	dev-python/gitpython[${PYTHON_USEDEP}]
 	dev-python/lxml[${PYTHON_USEDEP}]
 	dev-python/nvdlib[${PYTHON_USEDEP}]
-	dev-python/pyforgejo[${PYTHON_USEDEP}]
 	dev-python/requests[${PYTHON_USEDEP}]
 	dev-python/rich[${PYTHON_USEDEP}]
 "

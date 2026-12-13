@@ -5,14 +5,13 @@ pkgrel=0
 pkgdesc="Gentoo GLSA to SCAP OVAL feed generator"
 url="https://github.com/Necrohol/GLSA-OVAL"
 arch="noarch"
-license="GPL-3.0-only"
+license="MIT"
 depends="
 	python3
 	py3-fire
 	py3-gitpython
 	py3-lxml
 	py3-nvdlib
-	py3-pyforgejo
 	py3-requests
 	py3-rich
 "

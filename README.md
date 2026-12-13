@@ -27,10 +27,17 @@ glsa-oval --offline --glsa-dir /var/db/repos/gentoo/metadata/glsa -o gentoo-oval
 | Option | Meaning |
 |---|---|
 | `--glsa-dir DIR` | Advisory directory (default `./glsa-storage`) |
-| `--no-sync` | Do not clone or pull |
+| `--no-sync` | Do not download advisories |
+| `--source git\|snapshot` | Sync with git (default), or from one snapshot tarball without git |
 | `--offline` | No sync and no enrichment |
 | `-o, --output FILE` | Output path (default `gentoo-YYYYMMDD-HHMM-oval.xml`) |
 | `--cache FILE` | NVD score cache (default `./cve_cache.json`) |
+
+Without git (the snapshot is about 48 MiB; its signature is not checked):
+
+```sh
+glsa-oval --source snapshot
+```
 
 From a source checkout, `python main.py sync|generate|run` offers the same steps.
 
