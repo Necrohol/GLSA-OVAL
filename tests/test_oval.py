@@ -86,7 +86,6 @@ def test_le_includes_boundary(tmp_path):
     assert evaluate(tmp_path, out, ("app-misc/foo", "1.2.3"))
 
 
-@bug
 @oscap
 def test_any_listed_package_matches(tmp_path):
     out = build(tmp_path, fixed("app-misc/foo", "2"), fixed("app-misc/bar", "2"))

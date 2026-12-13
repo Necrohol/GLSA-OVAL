@@ -333,7 +333,8 @@ def generate_oval(
         if max_epss > 0:
             ET.SubElement(metadata, "EPSS").text = f"{max_epss:.4f}"
 
-        criteria = ET.SubElement(defn, "criteria")
+        # any one vulnerable package is enough (the OVAL default is AND)
+        criteria = ET.SubElement(defn, "criteria", operator="OR")
         for package in affected_pkgs:
             atom = package.get("name")
             if not atom:

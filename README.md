@@ -54,6 +54,18 @@ oscap oval eval --results results.xml --report report.html gentoo-oval.xml
 
 A definition that evaluates `true` means the host matched that advisory.
 
+## Weekly scan
+
+[contrib/weekly-glsa-oscap](contrib/weekly-glsa-oscap) downloads the advisories, builds the feed,
+scans the host and runs `glsa-check` beside it for comparison. To install it:
+
+```sh
+install -m 0755 contrib/weekly-glsa-oscap /etc/cron.weekly/
+```
+
+Reports go to `/var/lib/glsa-oval`. Set `ENRICH=1` to add NVD, EPSS and KEV data (slow on the
+first run).
+
 ## Enrichment
 
 Set `NVD_API_KEY` to shorten NVD rate-limit delays. The first full run still takes hours,
