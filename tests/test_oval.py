@@ -27,7 +27,7 @@ def build(tmp_path, *packages):
     (src / "glsa-209901-01.xml").write_text(
         '<glsa id="209901-01"><title>Test title</title>'
         f"<affected>{''.join(packages)}</affected>"
-        "<description><p>Test description</p></description></glsa>"
+        "<description><p>Test description.</p><p>Second paragraph.</p></description></glsa>"
     )
     out = tmp_path / "oval.xml"
     generate_oval(str(src), str(out), offline=True, cache_path=str(tmp_path / "c.json"))
@@ -59,7 +59,7 @@ def test_schema_valid(tmp_path):
 
 def test_title_and_description_copied(tmp_path):
     text = build(tmp_path, fixed("app-misc/foo", "1.2.3")).read_text()
-    assert "Test title" in text and "Test description" in text
+    assert "Test title" in text and "Test description. Second paragraph." in text
 
 
 @oscap
@@ -70,7 +70,7 @@ def test_end_to_end(tmp_path, ver, vulnerable):
 
 
 # Known bugs. strict=True makes each one fail the run once fixed, so drop the marker then.
-bug = pytest.mark.xfail(strict=True, reason="known bug")
+bug = pytest.mark.xfail(strict=True, raises=AssertionError, reason="known bug")
 
 
 @bug
@@ -80,18 +80,21 @@ def test_version_order(fix, installed):
 
 
 @bug
+@oscap
 def test_le_includes_boundary(tmp_path):
     out = build(tmp_path, pkg("app-misc/foo", ("vulnerable", "le", "1.2.3")))
     assert evaluate(tmp_path, out, ("app-misc/foo", "1.2.3"))
 
 
 @bug
+@oscap
 def test_any_listed_package_matches(tmp_path):
     out = build(tmp_path, fixed("app-misc/foo", "2"), fixed("app-misc/bar", "2"))
     assert evaluate(tmp_path, out, ("app-misc/foo", "1"))
 
 
 @bug
+@oscap
 def test_backport_branch_not_flagged(tmp_path):
     out = build(tmp_path, pkg("app-misc/foo", ("unaffected", "ge", "4.6.1"),
                               ("unaffected", "rge", "0.12.17"), ("vulnerable", "lt", "4.6.1")))

@@ -17,7 +17,7 @@ Goal: a definition evaluates `true` exactly when `glsa-check` says the host is a
 |---|---|---|---|
 | 1 | Unit and end-to-end | `pytest tests/` | no failures, no xfails left |
 | 2 | Sync | `glsa-oval --glsa-dir /tmp/g` twice (clone, then pull) | both succeed, XML files present |
-| 3 | Schema | `oscap oval validate out.xml`, then again with `--schematron` | exit 0 |
+| 3 | Schema | `glsa-oval --offline --glsa-dir /tmp/g -o out.xml`, then `oscap oval validate out.xml`, then again with `--schematron` | exit 0 |
 | 4 | Version order | compare the generated regex with `portage.versions.vercmp` for every fixed version | 0 mismatches |
 | 5 | Parity | Gentoo stage3 container with old packages: `oscap oval eval` against `glsa-check -t all` | same GLSA IDs |
 | 6 | Enrichment | run on 5 GLSAs with and without `NVD_API_KEY`; repeat with network blocked | scores, KEV, EPSS present; failures do not abort |

@@ -61,4 +61,4 @@ Checked with OpenSCAP 1.3.9. Other OVAL consumers have not been tested.
 
 ## License
 
-GPL-3.0-only
+See [LICENSE](LICENSE).

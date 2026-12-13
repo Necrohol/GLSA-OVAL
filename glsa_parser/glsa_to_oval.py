@@ -298,6 +298,9 @@ def generate_oval(
         ET.SubElement(affected_el, "platform").text = "Gentoo Linux"
 
         description = glsa.find("./description")
+        if description is not None:
+            for block in description.iter("p", "li", "ul", "ol", "code"):
+                block.tail = " " + (block.tail or "")
         description_text = (
             " ".join("".join(description.itertext()).split())
             if description is not None
