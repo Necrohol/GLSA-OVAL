@@ -12,27 +12,29 @@ from git import Repo
 from . import __version__
 from .enrichment import CVEEnricher
 
-CODEBERG_URL = "https://codeberg.org"
+GLSA_REPO_URL = "https://anongit.gentoo.org/git/data/glsa.git"
 DEFAULT_DATA_DIR = "./glsa-storage"
 
-OVAL_NS = "http://mitre.org"
-OVAL_COMMON_NS = "http://mitre.org"
-IND_NS = "http://mitre.org"
-XSI_NS = "http://w3.org"
+OVAL_NS = "http://oval.mitre.org/XMLSchema/oval-definitions-5"
+OVAL_COMMON_NS = "http://oval.mitre.org/XMLSchema/oval-common-5"
+IND_NS = "http://oval.mitre.org/XMLSchema/oval-definitions-5#independent"
+XSI_NS = "http://www.w3.org/2001/XMLSchema-instance"
+UNIX_NS = "http://oval.mitre.org/XMLSchema/oval-definitions-5#unix"
 
 NSMAP = {
     None: OVAL_NS,
     "oval": OVAL_COMMON_NS,
     "ind-def": IND_NS,
+    "unix-def": UNIX_NS,
     "xsi": XSI_NS,
 }
 
 
 def sync_glsa(data_dir: str = DEFAULT_DATA_DIR) -> None:
-    """Syncs Gentoo GLSA XMLs from the Codeberg mirror."""
+    """Syncs Gentoo GLSA XMLs from the official Gentoo repository."""
     if not os.path.exists(data_dir):
-        print(f"[*] Cloning GLSA content from Codeberg into {data_dir}...")
-        Repo.clone_from(CODEBERG_URL, data_dir)
+        print(f"[*] Cloning GLSA content from git.gentoo.org into {data_dir}...")
+        Repo.clone_from(GLSA_REPO_URL, data_dir)
     else:
         print(f"[*] Pulling latest GLSA updates in {data_dir}...")
         repo = Repo(data_dir)
@@ -120,17 +122,17 @@ def add_gentoo_inventory_definition(
 
     tst = ET.SubElement(
         tests_el,
-        f"{{{IND_NS}}}file_test",
+        f"{{{UNIX_NS}}}file_test",
         id=tst_id,
         version="1",
         check="all",
         check_existence="at_least_one_exists",
         comment="Check /etc/gentoo-release",
     )
-    ET.SubElement(tst, f"{{{IND_NS}}}object", object_ref=obj_id)
+    ET.SubElement(tst, f"{{{UNIX_NS}}}object", object_ref=obj_id)
 
-    obj = ET.SubElement(objects_el, f"{{{IND_NS}}}file_object", id=obj_id, version="1")
-    ET.SubElement(obj, f"{{{IND_NS}}}filepath").text = "/etc/gentoo-release"
+    obj = ET.SubElement(objects_el, f"{{{UNIX_NS}}}file_object", id=obj_id, version="1")
+    ET.SubElement(obj, f"{{{UNIX_NS}}}filepath").text = "/etc/gentoo-release"
 
     return def_id
 
@@ -147,7 +149,8 @@ def build_pkg_check(
     """Builds OVAL independent textfilecontent54_test/object/state checking /var/db/pkg."""
     category, pkg_name = atom.split("/", 1)
     sig = f"{atom}:{unaffected_versions}:{vulnerable_versions}"
-    key = hashlib.sha1(sig.encode("utf-8")).hexdigest()[:12]
+    # OVAL IDs must end in a positive integer
+    key = int(hashlib.sha1(sig.encode("utf-8")).hexdigest()[:12], 16)
     test_id = f"oval:org.gentoo.glsa:tst:{key}"
 
     if test_id in registry:
@@ -274,7 +277,7 @@ def generate_oval(
 
         enricher.save_cache()
 
-        title_el = glsa.find("./metadata/title")
+        title_el = glsa.find("./title")
         title = title_el.text.strip() if title_el is not None and title_el.text else f"GLSA {glsa_id}"
         if max_v3 > 0:
             title = f"[CVSS {max_v3:.1f}] {title}"
@@ -294,10 +297,10 @@ def generate_oval(
         affected_el = ET.SubElement(metadata, "affected", family="unix")
         ET.SubElement(affected_el, "platform").text = "Gentoo Linux"
 
-        description = glsa.find("./metadata/description")
+        description = glsa.find("./description")
         description_text = (
-            description.text.strip()
-            if description is not None and description.text
+            " ".join("".join(description.itertext()).split())
+            if description is not None
             else f"Gentoo Linux Security Advisory {glsa_id}"
         )
         ET.SubElement(metadata, "description").text = description_text

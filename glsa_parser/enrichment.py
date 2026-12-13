@@ -7,8 +7,8 @@ from typing import Dict, List, Optional, Set
 import requests
 import nvdlib
 
-KEV_FEED_URL = "https://cisa.gov"
-EPSS_API_URL = "https://first.org"
+KEV_FEED_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+EPSS_API_URL = "https://api.first.org/data/v1/epss"
 
 
 class CVEEnricher:
