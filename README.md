@@ -39,6 +39,9 @@ Without git (the snapshot is about 48 MiB; its signature is not checked):
 glsa-oval --source snapshot
 ```
 
+Later runs check the [RSS feed](https://security.gentoo.org/glsa/feed.rss) first and download
+only if it lists a new advisory, or the last download is over 7 days old.
+
 From a source checkout, `python main.py sync|generate|run` offers the same steps.
 
 ## Scan a host

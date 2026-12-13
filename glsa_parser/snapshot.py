@@ -5,11 +5,34 @@ import re
 import shutil
 import tarfile
 import tempfile
+import time
 
 import requests
 
 SNAPSHOT_URL = "https://distfiles.gentoo.org/snapshots/gentoo-latest.tar.xz"
+FEED_URL = "https://security.gentoo.org/glsa/feed.rss"
+FULL_REFRESH_SECONDS = 7 * 24 * 3600  # picks up edits to old advisories
+STAMP = ".last-snapshot"
 MEMBER = re.compile(r"^[^/]+/metadata/glsa/(glsa-\d{6}-\d+\.xml)$")
+
+
+def is_current(data_dir: str, feed_url: str = FEED_URL) -> bool:
+    """True if the newest advisory in the RSS feed is already in data_dir.
+
+    False, so that a download happens, whenever that cannot be established.
+    """
+    try:
+        if time.time() - os.path.getmtime(os.path.join(data_dir, STAMP)) > FULL_REFRESH_SECONDS:
+            return False
+        resp = requests.get(feed_url, timeout=30)
+        resp.raise_for_status()
+    except (OSError, requests.RequestException):
+        return False
+    ids = re.findall(r"glsa[-/ ](\d{6})-(\d+)", resp.text, re.IGNORECASE)
+    if not ids:
+        return False
+    month, number = max(ids, key=lambda i: (i[0], int(i[1])))
+    return os.path.exists(os.path.join(data_dir, f"glsa-{month}-{number}.xml"))
 
 
 def sync_snapshot(data_dir: str, url: str = SNAPSHOT_URL) -> int:
@@ -48,4 +71,5 @@ def sync_snapshot(data_dir: str, url: str = SNAPSHOT_URL) -> int:
                 os.remove(os.path.join(data_dir, old))
         for name in names:
             shutil.move(os.path.join(staged, name), os.path.join(data_dir, name))
+        open(os.path.join(data_dir, STAMP), "w").close()
     return len(names)

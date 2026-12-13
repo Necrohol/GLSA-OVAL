@@ -10,7 +10,7 @@ import lxml.etree as ET
 
 from . import __version__
 from .enrichment import CVEEnricher
-from .snapshot import sync_snapshot
+from .snapshot import is_current, sync_snapshot
 
 GLSA_REPO_URL = "https://anongit.gentoo.org/git/data/glsa.git"
 DEFAULT_DATA_DIR = "./glsa-storage"
@@ -33,6 +33,9 @@ NSMAP = {
 def sync_glsa(data_dir: str = DEFAULT_DATA_DIR, source: str = "git") -> None:
     """Syncs Gentoo GLSA XMLs from the official git repository or a snapshot tarball."""
     if source == "snapshot":
+        if is_current(data_dir):
+            print("[+] No new advisories in the RSS feed; skipping download.")
+            return
         print(f"[*] Downloading Gentoo snapshot into {data_dir}...")
         print(f"[+] Sync complete: {sync_snapshot(data_dir)} advisories.")
         return
