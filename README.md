@@ -1,48 +1,64 @@
-# GLSA-OVAL 🛡️
+# GLSA-OVAL
 
-​Automated Gentoo Security Intelligence for SecOps & Infosec Workflows
-​🚀 The Goal: Scalable Security Automation
-​In high-velocity environments (10k+ EPS), manual review of security advisories is a liability. GLSA-OVAL bridges the gap between Gentoo’s rolling-release flexibility and enterprise-grade compliance auditing.
-​By converting Gentoo Linux Security Advisories (GLSA) into enriched OVAL (Open Vulnerability and Assessment Language) feeds, this tool enables automated vulnerability scanning, SIEM correlation, and risk prioritization across massive fleets.
-​🛠️ Key Features for SecOps
-​Codeberg Integration: Automatically syncs with the official Gentoo glsa-content mirror.
-​NVD Enrichment: Injects CVSS 3.x and 2.x scores directly into the OVAL definitions using nvdlib.
-​Risk Prioritization: Automatically prefixes vulnerability titles with their Max CVSS score for instant "at-a-glance" triage in SIEM dashboards.
-​CPE Mapping: Includes Inventory definitions to ensure scanners correctly identify Gentoo Linux assets.
-​Audit-Ready: Outputs timestamped XML files (gentoo-YYYYMMDD-HHMM-oval.xml) for strict compliance history.
-​📦 Compatibility
-​This feed is designed to be consumed by both open-source and commercial security tools:
-​Open Source: Vuls.io, OpenSCAP (oscap), Wazuh, Greenbone (GVM/OpenVAS).
-​Enterprise: Ready for ingestion into Splunk, ELK, Tenable, or Rapid7 via custom OVAL import.
-​Web Scanning: Complements tools found in the Open Source Web Scanners list by providing host-level OS vulnerability context.
-​🔧 Installation
+Convert [Gentoo Linux Security Advisories](https://security.gentoo.org/glsa) (GLSA) into an
+OVAL 5.11.1 feed, optionally enriched with NVD CVSS, FIRST.org EPSS and CISA KEV data.
 
-'git clone https://github.com/Necrohol/GLSA-OVAL
+> **Status: experimental.** Version matching has known false negatives and false positives
+> (see [TEST_PLAN.md](TEST_PLAN.md)). Use `glsa-check` as the authoritative answer.
+
+## Install
+
+```sh
+git clone https://github.com/Necrohol/GLSA-OVAL
 cd GLSA-OVAL
-pip install .' 
+pip install .        # use a virtualenv
+```
 
-🖥️ Usage
-​Standard Generation:
+## Usage
 
-# Syncs GLSA data, fetches NVD scores, and outputs timestamped OVAL
+```sh
+# Clone or update the advisories into ./glsa-storage, enrich, write a timestamped XML file
 glsa-oval
 
-# Fire-based commands through the Python wrapper
-python main.py sync
-python main.py generate --data_dir ./glsa-storage --offline --output_file gentoo-oval.xml
-python main.py run --offline
+# No network: uses an existing checkout and skips enrichment
+glsa-oval --offline --glsa-dir /var/db/repos/gentoo/metadata/glsa -o gentoo-oval.xml
+```
 
-SecOps Automation (Cron/Systemd):
-# Example cron job for daily 2 AM updates
-0 2 * * * export NVD_API_KEY="your_key" && /usr/local/bin/glsa-oval >> /var/log/glsa-oval.log 2>&1
+| Option | Meaning |
+|---|---|
+| `--glsa-dir DIR` | Advisory directory (default `./glsa-storage`) |
+| `--no-sync` | Do not clone or pull |
+| `--offline` | No sync and no enrichment |
+| `-o, --output FILE` | Output path (default `gentoo-YYYYMMDD-HHMM-oval.xml`) |
+| `--cache FILE` | NVD score cache (default `./cve_cache.json`) |
 
+From a source checkout, `python main.py sync|generate|run` offers the same steps.
 
-📊 Why This Matters
-​For a Security Researcher or Infosec Specialist, the difference between "Manual Reading" and "Automated Scanning" is the difference between being breached and being patched.
+## Scan a host
 
-Feature Manual (GLSA Web) GLSA-OVAL Automation
-Detection Human-speed Wire-speed
-Scoring Qualitative (Text) Quantitative (CVSS 3.1)
-Fleet Scale 1-5 nodes 10,000+ nodes
-Intelligence Advisory only Advisory + NVD + EPSS
+```sh
+oscap oval validate gentoo-oval.xml
+oscap oval eval --results results.xml --report report.html gentoo-oval.xml
+```
 
+A definition that evaluates `true` means the host matched that advisory.
+
+## Enrichment
+
+Set `NVD_API_KEY` to shorten NVD rate-limit delays. The first full run still takes hours,
+because each CVE is looked up once; later runs use the cache. Titles gain a `[CVSS x.x]`
+prefix, and KEV and EPSS values are added to definition metadata.
+
+## Scheduling
+
+```cron
+0 2 * * * cd /var/lib/glsa-oval && NVD_API_KEY=your_key /usr/local/bin/glsa-oval >> run.log 2>&1
+```
+
+## Compatibility
+
+Checked with OpenSCAP 1.3.9. Other OVAL consumers have not been tested.
+
+## License
+
+GPL-3.0-only
