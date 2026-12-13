@@ -12,7 +12,7 @@ description = "Gentoo GLSA to SCAP OVAL 5.11.1 generator with NVD/EPSS/KEV enric
 readme = "README.md"
 requires-python = ">=3.9"
 keywords = ["gentoo", "glsa", "oval", "scap", "security", "nvd", "epss", "vulnerability"]
-license = "GPL-3.0-only"
+license = "MIT"
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Information Technology",
