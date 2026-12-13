@@ -1,0 +1,41 @@
+#!/bin/sh
+# Weekly Gentoo GLSA scan: build the OVAL feed, evaluate it, compare with glsa-check.
+# Settings (environment): STATE_DIR, ENRICH=1, SYNC=0 (use the files already there).
+set -eu
+
+STATE_DIR=${STATE_DIR:-/var/lib/glsa-oval}
+GLSA_DIR=$STATE_DIR/glsa
+ENRICH=${ENRICH:-0}
+SYNC=${SYNC:-1}
+
+mkdir -p "$STATE_DIR"
+cd "$STATE_DIR"
+
+exec 9>"$STATE_DIR/lock"
+flock -n 9 || { echo "weekly-glsa-oscap: already running" >&2; exit 1; }
+
+if [ "$SYNC" = 1 ]; then
+    python3 -c 'import sys; from glsa_parser import sync_glsa; sync_glsa(sys.argv[1], "snapshot")' "$GLSA_DIR"
+fi
+
+if [ "$ENRICH" = 1 ]; then
+    glsa-oval --no-sync --glsa-dir "$GLSA_DIR" -o oval.xml.new
+else
+    glsa-oval --offline --glsa-dir "$GLSA_DIR" -o oval.xml.new
+fi
+mv oval.xml.new oval.xml
+
+oscap oval eval --results results.xml --report report.html oval.xml > oscap.log
+
+# Definition 1 is the "is this Gentoo" inventory check, not an advisory.
+sed -n 's/^Definition oval:org\.gentoo\.glsa:def:\([0-9]\{6\}\)\([0-9]\{1,\}\): true$/\1-\2/p' \
+    oscap.log | sort > oscap-affected.txt
+echo "oscap: $(wc -l < oscap-affected.txt) advisories matched"
+
+if command -v glsa-check >/dev/null 2>&1; then
+    # The GLSA list goes to stdout; headings and warnings go to stderr.
+    glsa-check -n -t all 2>glsa-check.log | grep -oE '[0-9]{6}-[0-9]+' | sort > glsa-check-affected.txt || true
+    echo "glsa-check: $(wc -l < glsa-check-affected.txt) advisories matched"
+    echo "differences (oscap only, then glsa-check only, indented):"
+    comm -3 oscap-affected.txt glsa-check-affected.txt
+fi

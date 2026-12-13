@@ -32,8 +32,7 @@ Stage 5 is the one that matters: `glsa-check` is the reference.
 1. **Version regex.** 782 of 3,742 distinct `ge`/`lt` fixed versions gave at least one wrong
    answer against synthetic neighbouring versions: 3,613 missed, 50 false alarms.
    Example: fixed `130.0`, installed `129.0` is not flagged.
-2. **Multi-package GLSAs require all packages** (OVAL criteria default to AND). Set
-   `operator="OR"`. 511 GLSAs name more than one package.
+2. ~~Multi-package GLSAs require all packages.~~ Fixed: criteria now use `operator="OR"`.
 3. **`rge` is treated as `ge`**, so patched older branches are flagged (237 GLSAs use `rge`).
 4. **`le` behaves as `lt`**, so the boundary version is missed (289 entries).
 5. **`slot` and `arch` are ignored** (162 and 48 package entries).
