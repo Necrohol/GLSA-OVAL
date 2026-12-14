@@ -43,7 +43,8 @@ jobs:
           fi
 
           package_dir="glsa-oval-test/app-admin/glsa-oval"
-          install -m 0644 packaging/gentoo/glsa-oval.ebuild "$package_dir/glsa-oval-$version.ebuild"
+          cp -L "$package_dir/glsa-oval-9999.ebuild" "$RUNNER_TEMP/glsa-oval.ebuild"
+          install -m 0644 "$RUNNER_TEMP/glsa-oval.ebuild" "$package_dir/glsa-oval-$version.ebuild"
           rm -f "$package_dir/glsa-oval-9999.ebuild"
           ln -s "glsa-oval-$version.ebuild" "$package_dir/glsa-oval-9999.ebuild"
 

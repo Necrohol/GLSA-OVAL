@@ -1,49 +1,62 @@
-import re, uuid, urllib.request
-import lxml.etree as ET
-from .enrichment import CVEEnricher
+"""Sigma rules for selected advisories.
 
-RSS_URL = "https://security.gentoo.org/glsa/feed.rss"
+Sigma matches log events, so these match events that report a vulnerability: the
+JSON lines from glsa_parser.events, or any log naming one of the CVE IDs.
+"""
 
-def generate_sigma(glsa_elements, enricher, min_cvss=7.0, out_path="gentoo-glsa-sigma.yml"):
+import json
+import uuid
+
+MAX_KEYWORDS = 1000  # larger lists are too slow for most SIEM backends
+
+
+def _rule(name: str, level: str, description: str, detection: list, falsepositive: str) -> str:
+    return "\n".join([
+        f"title: {json.dumps(name)}",
+        f"id: {uuid.uuid5(uuid.NAMESPACE_URL, 'glsa-oval:' + name)}",
+        "status: experimental",
+        f"description: {json.dumps(description)}",
+        "references:",
+        "    - https://security.gentoo.org/glsa",
+        "logsource:",
+        "    product: linux",
+        "detection:",
+        *detection,
+        "falsepositives:",
+        f"    - {json.dumps(falsepositive)}",
+        f"level: {level}",
+        "",
+    ])
+
+
+def _items(values: list, indent: int) -> list:
+    return [" " * indent + f"- {json.dumps(v)}" for v in values]
+
+
+def sigma_rules(advisories: list) -> str:
+    """Builds a multi-document Sigma file, most urgent rules first."""
+    groups = [
+        ("actively exploited", "critical", [a for a in advisories if a["kev_cves"]]),
+        ("code execution", "high", [a for a in advisories if a["rce"] and not a["kev_cves"]]),
+        ("other", "medium", [a for a in advisories if not a["rce"] and not a["kev_cves"]]),
+    ]
     rules = []
-    for glsa in glsa_elements:
-        cves = sorted({m.group(0) for u in glsa.findall(".//uri") if u.text and (m := re.search(r"CVE-\d{4}-\d+", u.text))})
-        intel = [enricher.get_cve_intel(c) for c in cves]
-        top_cvss = max([float(i["v3"]) for i in intel] or [0.0])
-        is_kev = any(i["kev"] for i in intel)
-        if cves and top_cvss < min_cvss and not is_kev:
+    for label, level, members in groups:
+        if not members:
             continue
-
-        glsa_id = glsa.get("id", "unknown")
-        pkgs = [p.get("name") for p in glsa.findall("./affected/package") if p.get("name")]
-        if not pkgs:
-            continue
-
-        level = "critical" if (is_kev or top_cvss >= 9.0) else "high"
-        rule_uuid = str(uuid.uuid5(uuid.NAMESPACE_URL, f"gentoo-glsa-{glsa_id}"))
-        regex_list = "\n".join(f"            - '^/var/db/pkg/{re.escape(p)}-[0-9].*/PF$'" for p in pkgs)
-        refs = "\n".join(f"    - https://nist.gov{c}" for c in cves) or f"    - https://security.gentoo.org/glsa/{glsa_id}"
-
-        rules.append(f"""---
-title: Vulnerable Gentoo Package Activity - GLSA {glsa_id}
-id: {rule_uuid}
-status: experimental
-description: Detects Portage database activity or presence of vulnerable packages ({', '.join(pkgs)}).
-references:
-{refs}
-logsource:
-    category: file_event
-    product: linux
-detection:
-    selection:
-        TargetFilename|re:
-{regex_list}
-    condition: selection
-level: {level}
-tags:
-    - attack.execution
-    - cve.{'kev' if is_kev else 'high_severity'}
-""")
-    with open(out_path, "w", encoding="utf-8") as f:
-        f.write("\n".join(rules))
-    return out_path
+        rules.append(_rule(
+            f"Gentoo GLSA scan match ({label})", level,
+            "A scanned Gentoo host matched one of these advisories.",
+            ["    selection:", "        integration: glsa-oval", "        glsa_id:",
+             *_items(sorted(a["id"] for a in members), 12), "    condition: selection"],
+            "Version matching limitations listed in TEST_PLAN.md",
+        ))
+        cves = sorted({c for a in members for c in (a["kev_cves"] or a["cves"])})
+        if cves and len(cves) <= MAX_KEYWORDS:
+            rules.append(_rule(
+                f"CVE reported in logs ({label})", level,
+                "Any scanner or vulnerability log, from any platform, naming one of these CVEs.",
+                ["    keywords:", *_items(cves, 8), "    condition: keywords"],
+                "A CVE ID that is a prefix of a longer one, or a mention in unrelated text",
+            ))
+    return "---\n".join(rules)
