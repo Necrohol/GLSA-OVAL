@@ -66,6 +66,16 @@ install -m 0755 contrib/weekly-glsa-oscap /etc/cron.weekly/
 Reports go to `/var/lib/glsa-oval`. Set `ENRICH=1` to add NVD, EPSS and KEV data (slow on the
 first run).
 
+## SIEM and DefectDojo
+
+`python -m glsa_parser.events results.xml --defectdojo defectdojo.json` turns OpenSCAP results
+into one JSON line per matched advisory (`glsa-events.json`). The weekly script runs it for you.
+
+- **Wazuh:** [contrib/siem/wazuh_glsa_rules.xml](contrib/siem/wazuh_glsa_rules.xml)
+- **Sigma:** [contrib/siem/glsa_matched.yml](contrib/siem/glsa_matched.yml)
+- **DefectDojo:** import `defectdojo.json` as *Generic Findings Import*. Its OpenSCAP parser
+  expects XCCDF results, not the OVAL results produced here.
+
 ## Enrichment
 
 Set `NVD_API_KEY` to shorten NVD rate-limit delays. The first full run still takes hours,

@@ -27,6 +27,9 @@ mv oval.xml.new oval.xml
 
 oscap oval eval --results results.xml --report report.html oval.xml > oscap.log
 
+# SIEM events (appended) and a DefectDojo generic findings file
+python3 -m glsa_parser.events results.xml --jsonl glsa-events.json --defectdojo defectdojo.json
+
 # Definition 1 is the "is this Gentoo" inventory check, not an advisory.
 sed -n 's/^Definition oval:org\.gentoo\.glsa:def:\([0-9]\{6\}\)\([0-9]\{1,\}\): true$/\1-\2/p' \
     oscap.log | sort > oscap-affected.txt
