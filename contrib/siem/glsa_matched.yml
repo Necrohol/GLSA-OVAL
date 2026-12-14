@@ -1,0 +1,19 @@
+title: Gentoo host matched a high or critical GLSA
+id: 6f1c1f0e-8d0a-4d5b-9b43-6a0b7c2f9a51
+status: experimental
+description: Matches events written by glsa_parser.events after an OpenSCAP scan.
+references:
+    - https://security.gentoo.org/glsa
+logsource:
+    product: linux
+    service: glsa-oval
+detection:
+    selection:
+        integration: glsa-oval
+        severity:
+            - High
+            - Critical
+    condition: selection
+falsepositives:
+    - Version matching limitations listed in TEST_PLAN.md
+level: high

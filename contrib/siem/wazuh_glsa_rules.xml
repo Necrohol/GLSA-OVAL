@@ -1,0 +1,25 @@
+<!-- Copy to /var/ossec/etc/rules/ on the Wazuh manager. In each agent's ossec.conf:
+     <localfile>
+       <log_format>json</log_format>
+       <location>/var/lib/glsa-oval/glsa-events.json</location>
+     </localfile>
+-->
+<group name="glsa,vulnerability,">
+  <rule id="100100" level="7">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^glsa-oval$</field>
+    <description>GLSA $(glsa_id) matched: $(title)</description>
+  </rule>
+
+  <rule id="100101" level="10">
+    <if_sid>100100</if_sid>
+    <field name="severity">^High$</field>
+    <description>High severity GLSA $(glsa_id): $(title)</description>
+  </rule>
+
+  <rule id="100102" level="12">
+    <if_sid>100100</if_sid>
+    <field name="severity">^Critical$</field>
+    <description>Critical GLSA $(glsa_id): $(title)</description>
+  </rule>
+</group>
