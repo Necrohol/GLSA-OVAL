@@ -34,7 +34,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["black", "pytest", "ruff",]
 ui = ["sweetviz", "pandas"]
-build = ["hatch-cythonize", "hatch-nuitka"]
+build = ["hatch-cythonize","Nuitka","hatch-nuitka"]
 
 [project.scripts]
 glsa-oval = "glsa_parser.glsa_to_oval:main"
@@ -54,6 +54,6 @@ directives = { language_level = "3" }
 
 # Standalone PyInstaller binary target: run `hatch build -t binary`
 [tool.hatch.build.targets.binary]
-dependencies = ["hatch-pyinstaller"]
+dependencies = ["hatch-nuitka"]
 scripts = ["glsa-oval"]
 onefile = true
