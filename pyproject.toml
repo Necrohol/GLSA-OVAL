@@ -38,6 +38,7 @@ build = ["hatch-cythonize", "hatch-pyinstaller"]
 
 [project.scripts]
 glsa-oval = "glsa_parser.glsa_to_oval:main"
+glsa-export = "glsa_parser.export:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["glsa_parser"]

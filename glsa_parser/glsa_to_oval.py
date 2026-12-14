@@ -217,6 +217,8 @@ def generate_oval(
     output_file: Optional[str] = None,
     offline: bool = False,
     cache_path: str = "./cve_cache.json",
+    only: Optional[Set[str]] = None,
+    nvd: bool = True,
 ) -> str:
     """Builds a SCAP-compliant OVAL 5.11.1 XML feed for Gentoo GLSAs."""
     now_utc = datetime.now(timezone.utc)
@@ -234,6 +236,8 @@ def generate_oval(
         try:
             tree = ET.parse(os.path.join(data_dir, filename))
             glsa = tree.getroot()
+            if only is not None and glsa.get("id") not in only:
+                continue
             parsed_glsas.append(glsa)
             for uri in glsa.findall(".//uri"):
                 if uri.text and (match := re.search(r"CVE-\d{4}-\d+", uri.text)):
@@ -241,7 +245,7 @@ def generate_oval(
         except Exception as e:
             print(f"  [!] Skipping malformed XML {filename}: {e}")
 
-    enricher = CVEEnricher(cache_path=cache_path, enabled=not offline)
+    enricher = CVEEnricher(cache_path=cache_path, enabled=not offline, nvd=nvd)
     enricher.prefetch_feeds(all_cves)
 
     root = ET.Element("oval_definitions", nsmap=NSMAP)

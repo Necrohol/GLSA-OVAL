@@ -1,6 +1,8 @@
 """Fetch GLSA XML from a Gentoo repository snapshot: one HTTPS download, no git."""
 
+import lzma
 import os
+import random
 import re
 import shutil
 import tarfile
@@ -10,7 +12,14 @@ import time
 import feedparser
 import requests
 
-SNAPSHOT_URL = "https://distfiles.gentoo.org/snapshots/gentoo-latest.tar.xz"
+# from https://www.gentoo.org/downloads/mirrors/
+MIRRORS = [
+    "https://distfiles.gentoo.org/",
+    "https://gentoo.osuosl.org/",
+    "https://mirror.leaseweb.com/gentoo/",
+    "https://ftp.fau.de/gentoo/",
+]
+SNAPSHOT_PATH = "snapshots/gentoo-latest.tar.xz"
 FEED_URL = "https://security.gentoo.org/glsa/feed.rss"
 FULL_REFRESH_SECONDS = 7 * 24 * 3600  # picks up edits to old advisories
 STAMP = ".last-snapshot"
@@ -46,14 +55,32 @@ def is_current(data_dir: str, feed_url: str = FEED_URL) -> bool:
     return os.path.exists(os.path.join(data_dir, f"glsa-{month}-{number}.xml"))
 
 
-def sync_snapshot(data_dir: str, url: str = SNAPSHOT_URL) -> int:
-    """Replaces the GLSA files in data_dir with those in the snapshot; returns the count.
+def snapshot_urls() -> list:
+    """Snapshot URLs to try: $GENTOO_MIRRORS first (in order), then the built-ins shuffled."""
+    own = [m for m in os.getenv("GENTOO_MIRRORS", "").split() if m.startswith(("http://", "https://"))]
+    bases = own + random.sample(MIRRORS, len(MIRRORS))
+    return list(dict.fromkeys(b.rstrip("/") + "/" + SNAPSHOT_PATH for b in bases))
 
-    The snapshot's OpenPGP signature (<url>.gpgsig) is not checked.
+
+def sync_snapshot(data_dir: str, url: str = None) -> int:
+    """Replaces the GLSA files in data_dir with those in a snapshot; returns the count.
+
+    Tries each mirror until one works. The OpenPGP signature (<url>.gpgsig) is not checked.
     """
     if os.path.exists(os.path.join(data_dir, ".git")):
         raise SystemExit(f"{data_dir} is a git checkout; use --source git or another --glsa-dir")
 
+    errors = []
+    for candidate in [url] if url else snapshot_urls():
+        try:
+            return _sync_from(data_dir, candidate)
+        except (requests.RequestException, tarfile.TarError, lzma.LZMAError, EOFError, RuntimeError) as e:
+            print(f"[!] {candidate}: {e}")
+            errors.append(f"{candidate}: {e}")
+    raise RuntimeError("no mirror worked:\n" + "\n".join(errors))
+
+
+def _sync_from(data_dir: str, url: str) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         archive = os.path.join(tmp, "snapshot")
         with requests.get(url, stream=True, timeout=60) as resp:

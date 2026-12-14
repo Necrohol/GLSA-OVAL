@@ -45,6 +45,29 @@ only if it lists a new advisory, or the last download is over 7 days old.
 From a source checkout, `python main.py sync|generate|run` offers the same steps, and
 `python main.py feed` lists the newest advisories.
 
+## Export (any OS)
+
+`glsa-export` needs Python only, not Gentoo, Portage or git.
+
+```sh
+glsa-export                          # JSON, OVAL and Sigma for every advisory
+glsa-export -f sigma --kev           # Sigma rules for actively exploited CVEs
+glsa-export -f json --rce --since 2026-01-01 -d out
+```
+
+| Output | File | Use |
+|---|---|---|
+| `json` | `glsa.json` | Dashboards, tickets, your own tooling |
+| `oval` | `glsa-oval.xml` | `oscap` on Gentoo hosts |
+| `sigma` | `glsa-sigma.yml` | SIEM rules over scan events and CVE mentions |
+
+CISA KEV and EPSS are checked by default; `--nvd` adds CVSS scores but is slow. `--rce` is read
+from the advisory wording, so treat it as a triage hint. CVEs come from Gentoo advisories only,
+so this is not a complete list of exploited Linux vulnerabilities.
+
+Downloads rotate over several Gentoo mirrors; set `GENTOO_MIRRORS` to try your own first. If
+all fail, the previous download is used and advisories missing from it are listed.
+
 ## Scan a host
 
 ```sh

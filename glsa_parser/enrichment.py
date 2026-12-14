@@ -7,8 +7,23 @@ from typing import Dict, List, Optional, Set
 import requests
 import nvdlib
 
-KEV_FEED_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+KEV_FEED_URLS = [
+    "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+    "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json",
+]
 EPSS_API_URL = "https://api.first.org/data/v1/epss"
+
+
+def fetch_kev() -> Set[str]:
+    """CVE IDs in CISA's Known Exploited Vulnerabilities catalogue; empty if unreachable."""
+    for url in KEV_FEED_URLS:
+        try:
+            resp = requests.get(url, timeout=15)
+            resp.raise_for_status()
+            return {v["cveID"] for v in resp.json().get("vulnerabilities", [])}
+        except (requests.RequestException, ValueError, KeyError) as e:
+            print(f"[!] CISA KEV fetch failed from {url}: {e}")
+    return set()
 
 
 class CVEEnricher:
@@ -19,7 +34,9 @@ class CVEEnricher:
         cache_path: str = "./cve_cache.json",
         nvd_api_key: Optional[str] = None,
         enabled: bool = True,
+        nvd: bool = True,
     ) -> None:
+        self.nvd = nvd
         self.cache_path = cache_path
         self.nvd_api_key = nvd_api_key or os.getenv("NVD_API_KEY")
         self.sleep_time = 0.65 if self.nvd_api_key else 6.1
@@ -48,14 +65,9 @@ class CVEEnricher:
         if not self.enabled or not all_cves:
             return
 
-        # 1. CISA KEV Catalog (single GET)
-        try:
-            resp = requests.get(KEV_FEED_URL, timeout=15)
-            resp.raise_for_status()
-            self.kev_set = {v["cveID"] for v in resp.json().get("vulnerabilities", [])}
-            print(f"[+] Loaded {len(self.kev_set)} CISA KEV entries.")
-        except Exception as e:
-            print(f"[!] CISA KEV fetch skipped: {e}")
+        # 1. CISA KEV Catalog (single GET, with a fallback copy)
+        self.kev_set = fetch_kev()
+        print(f"[+] Loaded {len(self.kev_set)} CISA KEV entries.")
 
         # 2. FIRST.org EPSS (batched 80 CVEs per request)
         unique_cves = sorted(set(all_cves))
@@ -79,7 +91,7 @@ class CVEEnricher:
         if not self.enabled:
             return {"v3": 0.0, "v2": 0.0, "epss": 0.0, "percentile": 0.0, "kev": False}
 
-        if cve_id not in self.cache:
+        if self.nvd and cve_id not in self.cache:
             v3, v2 = 0.0, 0.0
             try:
                 results = nvdlib.searchCVE(cveId=cve_id, key=self.nvd_api_key)
