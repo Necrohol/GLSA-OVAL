@@ -2,7 +2,6 @@
 
 import lzma
 import os
-import random
 import re
 import shutil
 import tarfile
@@ -12,13 +11,8 @@ import time
 import feedparser
 import requests
 
-# from https://www.gentoo.org/downloads/mirrors/
-MIRRORS = [
-    "https://distfiles.gentoo.org/",
-    "https://gentoo.osuosl.org/",
-    "https://mirror.leaseweb.com/gentoo/",
-    "https://ftp.fau.de/gentoo/",
-]
+from .mirrors import mirror_bases
+
 SNAPSHOT_PATH = "snapshots/gentoo-latest.tar.xz"
 FEED_URL = "https://security.gentoo.org/glsa/feed.rss"
 FULL_REFRESH_SECONDS = 7 * 24 * 3600  # picks up edits to old advisories
@@ -56,10 +50,8 @@ def is_current(data_dir: str, feed_url: str = FEED_URL) -> bool:
 
 
 def snapshot_urls() -> list:
-    """Snapshot URLs to try: $GENTOO_MIRRORS first (in order), then the built-ins shuffled."""
-    own = [m for m in os.getenv("GENTOO_MIRRORS", "").split() if m.startswith(("http://", "https://"))]
-    bases = own + random.sample(MIRRORS, len(MIRRORS))
-    return list(dict.fromkeys(b.rstrip("/") + "/" + SNAPSHOT_PATH for b in bases))
+    """Snapshot URLs to try, in order; see mirrors.mirror_bases."""
+    return [b.rstrip("/") + "/" + SNAPSHOT_PATH for b in mirror_bases()]
 
 
 def sync_snapshot(data_dir: str, url: str = None) -> int:
@@ -104,10 +96,20 @@ def _sync_from(data_dir: str, url: str) -> int:
             raise RuntimeError(f"no GLSA files found in {url}")
 
         os.makedirs(data_dir, exist_ok=True)
-        for old in os.listdir(data_dir):
-            if old.startswith("glsa-") and old.endswith(".xml") and old not in names:
-                os.remove(os.path.join(data_dir, old))
-        for name in names:
-            shutil.move(os.path.join(staged, name), os.path.join(data_dir, name))
-        open(os.path.join(data_dir, STAMP), "w").close()
+        stamp = os.path.join(data_dir, STAMP)
+        if os.path.exists(stamp):
+            os.remove(stamp)  # so an interrupted update is redone next run
+        try:
+            _replace(staged, data_dir, names)
+        except OSError as e:
+            raise SystemExit(f"{data_dir} is only partly updated, run again: {e}")
+        open(stamp, "w").close()
     return len(names)
+
+
+def _replace(staged: str, data_dir: str, names: set) -> None:
+    for old in os.listdir(data_dir):
+        if old.startswith("glsa-") and old.endswith(".xml") and old not in names:
+            os.remove(os.path.join(data_dir, old))
+    for name in names:
+        shutil.move(os.path.join(staged, name), os.path.join(data_dir, name))
