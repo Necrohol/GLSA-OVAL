@@ -34,7 +34,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["black", "pytest", "ruff",]
 ui = ["sweetviz", "pandas"]
-build = ["hatch-cythonize","Nuitka","hatch-nuitka"]
+build = ["hatch-cythonize","Nuitka","nuitka-hatch2"]
 
 [project.scripts]
 glsa-oval = "glsa_parser.glsa_to_oval:main"
