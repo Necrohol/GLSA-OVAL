@@ -1,0 +1,33 @@
+name: Build standalone executables
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install . "Nuitka>=2.5"
+      - name: Install patchelf (Linux onefile needs it)
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y patchelf
+      - name: Build
+        run: python -m nuitka --mode=onefile --assume-yes-for-downloads --output-filename=glsa-export glsa_export.py
+      - name: Smoke test
+        shell: bash
+        run: ./glsa-export* --list-mirrors
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glsa-export-${{ runner.os }}
+          path: |
+            glsa-export
+            glsa-export.exe

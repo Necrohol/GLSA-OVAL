@@ -35,7 +35,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["black", "pytest", "ruff",]
 ui = ["sweetviz", "pandas"]
-build = ["hatch-cythonize","Nuitka","nuitka-hatch2"]
+build = ["Nuitka>=2.5", "nuitka-hatch2"]
 
 [project.scripts]
 glsa-oval = "glsa_parser.glsa_to_oval:main"
@@ -54,8 +54,11 @@ include = ["glsa_parser/*.py"]
 exclude = ["glsa_parser/__init__.py"]
 directives = { language_level = "3" }
 
-# Standalone PyInstaller binary target: run `hatch build -t binary`
-[tool.hatch.build.targets.binary]
-dependencies = ["hatch-nuitka"]
-scripts = ["glsa-oval"]
-onefile = true
+# Optional Nuitka-compiled wheel (needs a C compiler): HATCH_BUILD_HOOKS_ENABLE=true hatch build -t wheel
+[tool.hatch.build.targets.wheel.hooks.nuitka2]
+dependencies = ["nuitka-hatch2", "Nuitka>=2.5"]
+enable-by-default = false
+
+# Standalone executable (Windows .exe, Linux/macOS binary), one per OS:
+#   python -m nuitka --mode=onefile --output-filename=glsa-export glsa_export.py
+# Linux needs patchelf. See .github/workflows/build-exe.yml

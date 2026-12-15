@@ -132,3 +132,15 @@ GLSA-OVAL is MIT licensed. It contains no code copied from GPL projects: the mir
 Dependencies keep their own licenses (for example GitPython is BSD, lxml is BSD, feedparser is BSD).
 If GPL-2 code is ever copied in, that file must keep its GPL-2 notice and the combined work is then
 distributed under GPL-2 terms.
+
+## Standalone executable
+
+For machines without Python (Windows, macOS, Linux), build one file with [Nuitka](https://nuitka.net):
+
+```
+pip install . "Nuitka>=2.5"
+python -m nuitka --mode=onefile --output-filename=glsa-export glsa_export.py
+```
+
+Needs a C compiler (MSVC or MinGW on Windows), and `patchelf` on Linux. Each OS builds its own;
+the `Build standalone executables` workflow does all three and attaches them as artifacts.
