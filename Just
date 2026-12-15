@@ -1,0 +1,9 @@
+# justfile: just exe | just exe-upx | just sizes
+exe:
+    python -m nuitka --mode=onefile --output-filename=glsa-export glsa_export.py
+
+exe-upx:
+    python -m nuitka --mode=onefile --enable-plugin=upx --upx-binary=upx --output-filename=glsa-export-upx glsa_export.py
+
+sizes:
+    python -c "import glob,os;[print(f, os.path.getsize(f)//1048576, 'MB') for f in glob.glob('glsa-export*')]"
