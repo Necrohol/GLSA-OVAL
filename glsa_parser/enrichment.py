@@ -20,8 +20,11 @@ def fetch_kev() -> Set[str]:
         try:
             resp = requests.get(url, timeout=15)
             resp.raise_for_status()
-            return {v["cveID"] for v in resp.json().get("vulnerabilities", [])}
-        except (requests.RequestException, ValueError, KeyError) as e:
+            cves = {v["cveID"] for v in resp.json()["vulnerabilities"]}
+            if not cves:
+                raise ValueError("empty catalogue")
+            return cves
+        except (requests.RequestException, ValueError, KeyError, TypeError) as e:
             print(f"[!] CISA KEV fetch failed from {url}: {e}")
     return set()
 
@@ -35,7 +38,9 @@ class CVEEnricher:
         nvd_api_key: Optional[str] = None,
         enabled: bool = True,
         nvd: bool = True,
+        kev: Optional[Set[str]] = None,
     ) -> None:
+        self.kev = kev
         self.nvd = nvd
         self.cache_path = cache_path
         self.nvd_api_key = nvd_api_key or os.getenv("NVD_API_KEY")
@@ -66,7 +71,7 @@ class CVEEnricher:
             return
 
         # 1. CISA KEV Catalog (single GET, with a fallback copy)
-        self.kev_set = fetch_kev()
+        self.kev_set = fetch_kev() if self.kev is None else self.kev
         print(f"[+] Loaded {len(self.kev_set)} CISA KEV entries.")
 
         # 2. FIRST.org EPSS (batched 80 CVEs per request)

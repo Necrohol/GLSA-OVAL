@@ -11,6 +11,7 @@ import lxml.etree as ET
 from .enrichment import fetch_kev
 from .glsa_to_oval import DEFAULT_DATA_DIR, generate_oval, sync_glsa
 from .glsa_to_sigma import sigma_rules
+from .mirrors import mirror_bases
 from .snapshot import feed_entries
 
 CODE_EXECUTION = re.compile(
@@ -98,9 +99,13 @@ def main(argv=None) -> None:
     parser.add_argument("--rce", action="store_true", help="Only code execution advisories")
     parser.add_argument("--since", metavar="YYYY-MM-DD", help="Only announced on or after")
     parser.add_argument("--nvd", action="store_true", help="Add CVSS from NVD (hours on a cold cache)")
+    parser.add_argument("--list-mirrors", action="store_true", help="Show the mirrors to be tried, then exit")
     args = parser.parse_args(argv)
     if args.kev and args.offline:
         parser.error("--kev needs the CISA catalogue, so it cannot be used with --offline")
+    if args.list_mirrors:
+        print("\n".join(mirror_bases()))
+        return
     formats = FORMATS if "all" in args.format else args.format
 
     if not (args.no_sync or args.offline):
@@ -131,7 +136,7 @@ def main(argv=None) -> None:
         generate_oval(
             args.glsa_dir, os.path.join(args.outdir, "glsa-oval.xml"), offline=args.offline,
             cache_path=os.path.join(args.outdir, "cve_cache.json"),
-            only={a["id"] for a in selected}, nvd=args.nvd,
+            only={a["id"] for a in selected}, nvd=args.nvd, kev=kev,
         )
     if "sigma" in formats:
         with open(os.path.join(args.outdir, "glsa-sigma.yml"), "w", encoding="utf-8") as f:

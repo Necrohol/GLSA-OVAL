@@ -219,6 +219,7 @@ def generate_oval(
     cache_path: str = "./cve_cache.json",
     only: Optional[Set[str]] = None,
     nvd: bool = True,
+    kev: Optional[Set[str]] = None,
 ) -> str:
     """Builds a SCAP-compliant OVAL 5.11.1 XML feed for Gentoo GLSAs."""
     now_utc = datetime.now(timezone.utc)
@@ -245,7 +246,7 @@ def generate_oval(
         except Exception as e:
             print(f"  [!] Skipping malformed XML {filename}: {e}")
 
-    enricher = CVEEnricher(cache_path=cache_path, enabled=not offline, nvd=nvd)
+    enricher = CVEEnricher(cache_path=cache_path, enabled=not offline, nvd=nvd, kev=kev)
     enricher.prefetch_feeds(all_cves)
 
     root = ET.Element("oval_definitions", nsmap=NSMAP)

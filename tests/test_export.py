@@ -3,7 +3,8 @@ import json
 import pytest
 import requests
 
-from glsa_parser import export, snapshot
+from glsa_parser import export, mirrors, snapshot
+from glsa_parser.glsa_to_sigma import sigma_rules
 
 ADVISORY = """<glsa id="{id}"><title>T {id}</title><synopsis>{synopsis}</synopsis>
 <announced>2026-11-26</announced><access>remote</access>
@@ -65,3 +66,26 @@ def test_mirror_failover(tmp_path, monkeypatch):
     assert snapshot.sync_snapshot(str(tmp_path)) == 7
     assert tried[0] == "http://local.example/gentoo/snapshots/gentoo-latest.tar.xz"
     assert len(set(tried)) == 3
+
+
+def test_config_and_official_list(tmp_path, monkeypatch):
+    cfg = tmp_path / "glsa.toml"
+    cfg.write_text('[mirrors]\nurls = ["https://internal.example/g/"]\nonly = true\n', encoding="utf-8")
+    monkeypatch.setenv("GLSA_CONFIG", str(cfg))
+    monkeypatch.delenv("GENTOO_MIRRORS", raising=False)
+    assert mirrors.mirror_bases() == ["https://internal.example/g/"]
+    xml = (
+        b'<mirrors><mirrorgroup region="North America" country="US"><mirror>'
+        b'<uri protocol="https" partial="n">https://us.example/</uri>'
+        b'<uri protocol="http" partial="n">http://us.example/</uri>'
+        b'<uri protocol="https" partial="y">https://partial.example/</uri></mirror></mirrorgroup>'
+        b'<mirrorgroup region="Europe" country="DE"><mirror>'
+        b'<uri protocol="https" partial="n">https://de.example/</uri></mirror></mirrorgroup></mirrors>'
+    )
+    assert mirrors.parse_mirrors(xml, countries=["us"]) == ["https://us.example/"]
+
+
+def test_large_cve_sets_are_split():
+    advisory = {"id": "209901-01", "kev_cves": [], "rce": True,
+                "cves": [f"CVE-2099-{n:05}" for n in range(1001)]}
+    assert sigma_rules([advisory]).count("CVE reported in logs") == 2
