@@ -1,0 +1,20 @@
+# Copy to one of these; later ones override earlier ones:
+#   /etc/GLSA-OVAL/glsa.toml
+#   ~/glsa.toml               (%USERPROFILE%\glsa.toml on Windows)
+#   ~/.GLSA-OVAL/glsa.toml
+# or point GLSA_CONFIG at a file.
+
+[mirrors]
+# Tried first, in order (after $GENTOO_MIRRORS). HTTP(S) only.
+urls = []
+# urls = ["https://mirror.example.internal/gentoo/"]
+
+# true: use only the mirrors above, never a public one
+only = false
+
+# true: also pick from https://api.gentoo.org/mirrors/distfiles.xml
+official_list = false
+country = []          # e.g. ["US", "CA"]
+region = []           # e.g. ["North America"]
+https_only = true
+max = 5

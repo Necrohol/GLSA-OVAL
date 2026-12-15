@@ -68,6 +68,12 @@ so this is not a complete list of exploited Linux vulnerabilities.
 Downloads rotate over several Gentoo mirrors; set `GENTOO_MIRRORS` to try your own first. If
 all fail, the previous download is used and advisories missing from it are listed.
 
+### Configuration
+
+Copy [glsa.toml.example](glsa.toml.example) to `~/.GLSA-OVAL/glsa.toml`, `~/glsa.toml` or
+`/etc/GLSA-OVAL/glsa.toml` to add mirrors, restrict downloads to an internal one, or pick from
+the official Gentoo mirror list by country or region. `glsa-export --list-mirrors` shows the result.
+
 ## Scan a host
 
 ```sh
@@ -118,3 +124,11 @@ Checked with OpenSCAP 1.3.9. Other OVAL consumers have not been tested.
 ## License
 
 See [LICENSE](LICENSE).
+
+## License
+
+GLSA-OVAL is MIT licensed. It contains no code copied from GPL projects: the mirror-list parser in
+`glsa_parser/mirrors.py` is written from the published `distfiles.xml` format, not from `mirrorselect`.
+Dependencies keep their own licenses (for example GitPython is BSD, lxml is BSD, feedparser is BSD).
+If GPL-2 code is ever copied in, that file must keep its GPL-2 notice and the combined work is then
+distributed under GPL-2 terms.

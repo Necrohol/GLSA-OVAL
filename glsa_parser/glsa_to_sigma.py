@@ -7,10 +7,10 @@ JSON lines from glsa_parser.events, or any log naming one of the CVE IDs.
 import json
 import uuid
 
-MAX_KEYWORDS = 1000  # larger lists are too slow for most SIEM backends
+MAX_KEYWORDS = 1000  # per rule; larger lists are split, as SIEM backends limit query size
 
 
-def _rule(name: str, level: str, description: str, detection: list, falsepositive: str) -> str:
+def _rule(name: str, level: str, description: str, detection: list, falsepositive: str, logsource: str = "product: linux") -> str:
     return "\n".join([
         f"title: {json.dumps(name)}",
         f"id: {uuid.uuid5(uuid.NAMESPACE_URL, 'glsa-oval:' + name)}",
@@ -19,7 +19,7 @@ def _rule(name: str, level: str, description: str, detection: list, falsepositiv
         "references:",
         "    - https://security.gentoo.org/glsa",
         "logsource:",
-        "    product: linux",
+        f"    {logsource}",
         "detection:",
         *detection,
         "falsepositives:",
@@ -52,11 +52,14 @@ def sigma_rules(advisories: list) -> str:
             "Version matching limitations listed in TEST_PLAN.md",
         ))
         cves = sorted({c for a in members for c in (a["kev_cves"] or a["cves"])})
-        if cves and len(cves) <= MAX_KEYWORDS:
+        chunks = [cves[i:i + MAX_KEYWORDS] for i in range(0, len(cves), MAX_KEYWORDS)]
+        for part, chunk in enumerate(chunks, 1):
+            suffix = f", part {part} of {len(chunks)}" if len(chunks) > 1 else ""
             rules.append(_rule(
-                f"CVE reported in logs ({label})", level,
+                f"CVE reported in logs ({label}{suffix})", level,
                 "Any scanner or vulnerability log, from any platform, naming one of these CVEs.",
-                ["    keywords:", *_items(cves, 8), "    condition: keywords"],
+                ["    keywords:", *_items(chunk, 8), "    condition: keywords"],
                 "A CVE ID that is a prefix of a longer one, or a mention in unrelated text",
+                logsource="category: vulnerability",
             ))
     return "---\n".join(rules)
