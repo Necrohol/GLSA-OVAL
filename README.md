@@ -143,6 +143,11 @@ against GLSAs.
 ## License
 
 See [LICENSE](LICENSE). GLSA-OVAL is MIT licensed. It contains no code copied from GPL projects: the mirror-list parser in
+See [LICENSE](LICENSE).
+
+## License
+
+GLSA-OVAL is MIT licensed. It contains no code copied from GPL projects: the mirror-list parser in
 `glsa_parser/mirrors.py` is written from the published `distfiles.xml` format, not from `mirrorselect`.
 Dependencies keep their own licenses (for example GitPython is BSD, lxml is BSD, feedparser is BSD).
 If GPL-2 code is ever copied in, that file must keep its GPL-2 notice and the combined work is then
