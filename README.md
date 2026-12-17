@@ -117,12 +117,32 @@ prefix, and KEV and EPSS values are added to definition metadata.
 0 2 * * * cd /var/lib/glsa-oval && NVD_API_KEY=your_key /usr/local/bin/glsa-oval >> run.log 2>&1
 ```
 
-## Compatibility
+## Works with
 
-Checked with OpenSCAP 1.3.9. Other OVAL consumers have not been tested.
+The OVAL file is plain OVAL 5.11.1 XML. Tested means run here; the rest is from each project's documentation.
+
+| Tool | Status |
+|---|---|
+| [OpenSCAP](https://www.open-scap.org/) (`oscap oval eval`) | Tested with 1.3.9; the main target |
+| Gentoo: `app-forensics/openscap` in Pentoo | Same tool, packaged for Gentoo. Plain `::gentoo` does not carry it |
+| `app-forensics/openscap-daemon` (blshkv-overlay) | Runs scheduled OpenSCAP scans; untested with this feed |
+| OVAL Interpreter (ovaldi) | MITRE/CIS reference tool, mostly legacy; untested |
+| OpenVAS / Greenbone | Packaged for Gentoo; custom OVAL import untested |
+| Wazuh | Uses its own vulnerability feeds, not this file. Use the [alert rules](contrib/siem/wazuh_glsa_rules.xml) on scan results instead |
+| Vuls, Trivy, Grype | Build their databases from their own sources. They do not read this file, and Vuls' OVAL database has no Gentoo support, so use `glsa-export -f json` if you want the data elsewhere |
+
+Scanning is agentless: `oscap` reads the package database on the host and nothing runs on a server.
+It is light enough for a Raspberry Pi 4 or 5. Defenders can run it on a schedule, and auditors and
+red teams can use it on a PC or server, or in CTF events, to see which advisories a host is
+missing.
+
+Related: Harbor uses its own [trivy-ui](https://github.com/locustbaby/trivy-ui) for SBOM and
+dependency scans of container images. That is a different job from checking a Gentoo host
+against GLSAs.
 
 ## License
 
+See [LICENSE](LICENSE). GLSA-OVAL is MIT licensed. It contains no code copied from GPL projects: the mirror-list parser in
 See [LICENSE](LICENSE).
 
 ## License
@@ -132,3 +152,15 @@ GLSA-OVAL is MIT licensed. It contains no code copied from GPL projects: the mir
 Dependencies keep their own licenses (for example GitPython is BSD, lxml is BSD, feedparser is BSD).
 If GPL-2 code is ever copied in, that file must keep its GPL-2 notice and the combined work is then
 distributed under GPL-2 terms.
+
+## Standalone executable
+
+For machines without Python (Windows, macOS, Linux), build one file with [Nuitka](https://nuitka.net):
+
+```
+pip install . "Nuitka>=2.5"
+python -m nuitka --mode=onefile --output-filename=glsa-export glsa_export.py
+```
+
+Needs a C compiler (MSVC or MinGW on Windows), and `patchelf` on Linux. Each OS builds its own;
+the `Build standalone executables` workflow does all three and attaches them as artifacts.
